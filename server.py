@@ -1,7 +1,10 @@
 import socket
+import threading
 
 class Server:
     serverSocket = None
+    # Dictionary from sockets to the data about the client, e.g. username and groups
+    connectedClients = None
 
     def __init__(self, port):
         self.StartServer(port)
@@ -11,12 +14,14 @@ class Server:
         self.serverSocket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.serverSocket.bind(("127.0.0.1", serverPort))
 
+        self.connectedClients = {}
+
         print("The server is ready")
 
         # Currently overloaded to also handle one client connection
         while True:
             message, clientAddress = self.serverSocket.recvfrom(1024)
-            self.PrintClientDetails(clientAddress)
+            self.HandleNewClient(clientAddress)
             modifiedMessage = message.decode().upper()
             self.serverSocket.sendto(modifiedMessage.encode(), clientAddress)
 
@@ -34,6 +39,15 @@ class Server:
 
     def SendClientMessage(self, clientAddress, message):
         self.serverSocket.sendto(message.encode(), clientAddress)
+
+    def ListenToClients(self):
+        message, clientAddress = self.serverSocket.recvfrom(1024)
+        if (clientAddress not in self.connectedClients.keys()):
+            self.HandleNewClient(clientAddress)
+            
+        # Unneeded behaviour, but allows for testing.
+        modifiedMessage = message.decode().upper()
+        self.serverSocket.sendto(modifiedMessage.encode(), clientAddress)
     
 if __name__ == "__main__":
     server = Server(8800)

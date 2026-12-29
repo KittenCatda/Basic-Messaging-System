@@ -1,16 +1,33 @@
 import socket
+import threading
 
-def start_client():
-    serverName = "127.0.0.1"
-    serverPort = 8800
-    clientSocket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+class Client():
+    clientSocket = None
+    serverAddress = None
+    serverMessageThread = None
 
-    message = input ("Enter lowercase sentence: ")
+    def __init__(self, userName, hostName, port):
+        self.StartClient(userName, hostName, port)
+        self.serverMessagesThread = threading.Thread(target=self.ListenForMessagesFromServer())
+        self.serverMessagesThread.start()
 
-    clientSocket.sendto(message.encode(), (serverName, serverPort))
-    modifiedMessage, serverAddress = clientSocket.recvfrom(1024)
-    print(modifiedMessage.decode())
-    clientSocket.close()
+    def StartClient(self, userName, serverName, serverPort):
+        self.clientSocket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self.serverAddress = (serverName, serverPort)
+
+    def SendMessage(self, message):
+        self.clientSocket.sendto(message.encode(), self.serverAddress)
+
+    def ReceiveMessage(self):
+        receivedMessage, address = self.clientSocket.recvfrom(1024)
+
+        return receivedMessage.decode(), address
+
+    def ListenForMessagesFromServer(self):
+        while True:
+            message, address = self.ReceiveMessage()
+            if (address == self.serverAddress):
+                print(message)
 
 if __name__ == "__main__":
-    start_client()
+    client = Client(userName = "John", hostName = "127.0.0.1", port = 8800)
