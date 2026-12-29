@@ -21,11 +21,13 @@ class Server:
 
         print("The server is ready")
 
-    def HandleNewClient(self, clientAddress):
-        self.connectedClients[clientAddress] = []
+    def HandleNewClient(self, userName, clientAddress):
+        self.connectedClients.update({clientAddress: userName})
         welcomeMessage = "Welcome to the server!"
         self.PrintClientDetails(clientAddress)
         self.SendMessage(welcomeMessage, clientAddress)
+        joinMessage = f"{userName} has joined"
+        self.BroadcastMessage(joinMessage)
 
     def PrintClientDetails(self, clientAddress):
         for value in clientAddress:
@@ -38,13 +40,15 @@ class Server:
         while True:
             message, clientAddress = self.serverSocket.recvfrom(1024)
             if (clientAddress not in self.connectedClients.keys()):
-                self.HandleNewClient(clientAddress)
+                self.HandleNewClient(message, clientAddress)
+                continue
 
             # Unneeded behaviour, but allows for testing.
             modifiedMessage = message.decode().upper()
             self.serverSocket.sendto(modifiedMessage.encode(), clientAddress)
 
-    def BroadcastMessage(self, message, senderAddress, group=None):
+    # A None sender address refers to a server message (for now)
+    def BroadcastMessage(self, message, senderAddress=None, group=None):
         for clientAddress, clientData in self.connectedClients:
             # Revisit once groups have been implemented
             if (group == None or group in clientData[0]):

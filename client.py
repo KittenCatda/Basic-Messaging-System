@@ -19,6 +19,7 @@ class Client():
         self.clientSocket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.clientSocket.bind(("127.0.0.1", 8000))
         self.serverAddress = (serverName, serverPort)
+        self.SendMessage(userName)
 
     def SendMessage(self, message):
         self.clientSocket.sendto(message.encode(), self.serverAddress)
