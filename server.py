@@ -40,7 +40,7 @@ class Server:
         while True:
             message, clientAddress = self.serverSocket.recvfrom(1024)
             if (clientAddress not in self.connectedClients.keys()):
-                self.HandleNewClient(message, clientAddress)
+                self.HandleNewClient(message.decode(), clientAddress)
                 continue
 
             # Unneeded behaviour, but allows for testing.
@@ -49,7 +49,7 @@ class Server:
 
     # A None sender address refers to a server message (for now)
     def BroadcastMessage(self, message, senderAddress=None, group=None):
-        for clientAddress, clientData in self.connectedClients:
+        for clientAddress, clientData in self.connectedClients.items():
             # Revisit once groups have been implemented
             if (group == None or group in clientData[0]):
                 self.SendMessage(message, clientAddress, senderAddress)
