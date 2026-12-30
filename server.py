@@ -2,6 +2,13 @@ import socket
 import threading
 import sys
 
+class ClientData:
+    userName:str
+    groups:list[str]
+
+    def __init__(self, _userName):
+        self.userName = _userName
+
 class Server:
     serverSocket = None
     # Dictionary from address to the data about the client, e.g. username and groups
@@ -23,7 +30,8 @@ class Server:
         print("The server is ready")
 
     def HandleNewClient(self, userName, clientAddress):
-        self.connectedClients.update({clientAddress: userName})
+        newClient = ClientData(userName)
+        self.connectedClients.update({clientAddress: newClient})
         welcomeMessage = "Welcome to the server!"
         self.PrintClientDetails(clientAddress)
         self.SendMessage(welcomeMessage, clientAddress)
@@ -58,12 +66,13 @@ class Server:
     def BroadcastMessage(self, message, senderAddress=None, group=None):
         for clientAddress, clientData in self.connectedClients.items():
             # Revisit once groups have been implemented
-            if (group == None or group in clientData[0]):
+            if (group == None or group in clientData.groups):
                 self.SendMessage(message, clientAddress, senderAddress)
 
     def KickClient(self, clientAddress):
-        print ("Kicking Client")
+        userName = self.connectedClients[clientAddress].userName
         self.connectedClients.pop(clientAddress)
+        self.BroadcastMessage(f"{userName} has left")
     
 if __name__ == "__main__":
     # Expect argv = ["server.py", port]
