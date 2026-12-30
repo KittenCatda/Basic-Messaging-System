@@ -1,5 +1,6 @@
 import socket
 import threading
+import sys
 
 class Server:
     serverSocket = None
@@ -7,7 +8,7 @@ class Server:
     connectedClients = None
     connectingClientsThread = None
 
-    def __init__(self, port):
+    def __init__(self, port:int):
         self.StartServer(port)
         self.connectingClientsThread = threading.Thread(target=self.ListenToClients)
         self.connectingClientsThread.start()
@@ -39,6 +40,7 @@ class Server:
     def ListenToClients(self):
         while True:
             message, clientAddress = self.serverSocket.recvfrom(1024)
+            print("message received")
             if (clientAddress not in self.connectedClients.keys()):
                 self.HandleNewClient(message.decode(), clientAddress)
                 continue
@@ -56,4 +58,6 @@ class Server:
 
     
 if __name__ == "__main__":
-    server = Server(8800)
+    # Expect argv = ["server.py", port]
+    # TODO handle incorrect arguments
+    server = Server(int(sys.argv[1]))

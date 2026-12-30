@@ -1,5 +1,6 @@
 import socket
 import threading
+import sys
 
 class Client():
     clientSocket = None
@@ -8,7 +9,7 @@ class Client():
     sendingMessageThread = None
 
 
-    def __init__(self, userName, hostName, port):
+    def __init__(self, userName:str, hostName:str, port:int):
         self.StartClient(userName, hostName, port)
         self.receivingMessageThread = threading.Thread(target=self.ListenForMessagesFromServer)
         self.sendingMessageThread = threading.Thread(target=self.EnterMessagesToSend)
@@ -17,8 +18,8 @@ class Client():
 
     def StartClient(self, userName, serverName, serverPort):
         self.clientSocket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.clientSocket.bind(("127.0.0.1", 8000))
         self.serverAddress = (serverName, serverPort)
+        self.clientSocket.bind(("127.0.0.1", 0))
         self.SendMessage(userName)
 
     def SendMessage(self, message):
@@ -42,4 +43,6 @@ class Client():
             self.SendMessage(message)
 
 if __name__ == "__main__":
-    client = Client(userName = "John", hostName = "127.0.0.1", port = 8800)
+    # Expect argv = ["client.py", username, hostname, port]
+    # TODO Handle incorrect command line arguments
+    client = Client(sys.argv[1], sys.argv[2], int(sys.argv[3]))
