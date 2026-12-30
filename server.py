@@ -117,13 +117,13 @@ class Server:
                     formattedMessage = f"{sendingUser.userName}: {message}"
                     match sendingUser.currentMode:
                         case MessagingMode.UNICAST:
-                            self.SendMessage(formattedMessage, sendingUser.currentUnicast)
+                            self.SendMessage(f"[{sendingUser.userName}] {formattedMessage}", sendingUser.currentUnicast)
                             continue
                         case MessagingMode.BROADCAST:
                             self.BroadcastMessage(formattedMessage)
                             continue
                         case MessagingMode.GROUP:
-                            self.GroupMessage(formattedMessage, sendingUser.currentGroup)
+                            self.GroupMessage(f"[{sendingUser.currentGroup}] {formattedMessage}", sendingUser.currentGroup)
                             continue
 
     def BroadcastMessage(self, message):

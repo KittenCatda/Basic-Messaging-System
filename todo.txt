@@ -1,0 +1,7 @@
+when leaving a group, a user should default back to broadcast mode
+when another user disconnects, any users trying to unicast to that user should default back to broadcast mode
+fix messages being sent to the client that sent them
+
+handle the whole file uploads
+
+write the readme docs
