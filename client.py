@@ -1,14 +1,17 @@
 import socket
 import threading
 import sys
+import time
 
 # For now, shall use / commands, hopefully add ui later on.
 
 class Client():
     clientSocket = None
     serverAddress = None
-    receivingMessageThread = None
-    sendingMessageThread = None
+    receivingMessageThread:threading.Thread
+    sendingMessageThread:threading.Thread
+    maintainConnectionThread:threading.Thread
+    heartbeatPeriod = 5
 
     clientExit = threading.Event()
 
@@ -16,15 +19,17 @@ class Client():
         self.StartClient(userName, hostName, port)
         self.receivingMessageThread = threading.Thread(target=self.ListenForMessagesFromServer)
         self.sendingMessageThread = threading.Thread(target=self.EnterMessagesToSend)
+        self.maintainConnectionThread = threading.Thread(target=self.MaintainConnection)
         self.receivingMessageThread.start()
         self.sendingMessageThread.start()
+        self.maintainConnectionThread.start()
 
     def StartClient(self, userName, serverName, serverPort):
         self.clientSocket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.serverAddress = (serverName, serverPort)
         self.clientSocket.bind(("127.0.0.1", 0))
         self.clientSocket.settimeout(1.0)
-        self.SendMessage(userName)
+        self.SendMessage(f"/connect {userName}")
 
     def SendMessage(self, message):
         self.clientSocket.sendto(message.encode(), self.serverAddress)
@@ -51,7 +56,7 @@ class Client():
 
     def EnterMessagesToSend(self):
         while not self.clientExit.is_set():
-            message = input("Enter your message: ")
+            message = input()
 
             match message:
                 case "/exit":
@@ -62,6 +67,14 @@ class Client():
     def ExitServer(self):
         self.SendMessage("/exit")
         self.clientExit.set()
+
+    def MaintainConnection(self):
+        lastHeartbeat = time.monotonic()
+
+        while not self.clientExit.is_set():
+            if (time.monotonic() - lastHeartbeat >= self.heartbeatPeriod):
+                self.SendMessage("/connected")
+                lastHeartbeat = time.monotonic()
 
 if __name__ == "__main__":
     # Expect argv = ["client.py", username, hostname, port]
