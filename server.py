@@ -2,11 +2,20 @@ import socket
 import threading
 import sys
 import time
+from enum import Enum
+
+class MessagingMode(Enum):
+    UNICAST = 1
+    BROADCAST = 2
+    GROUP = 3
 
 class ClientData:
     userName:str
     groups:list[str]
     lastTimeConnected:float
+    currentMode:MessagingMode
+    currentGroup:str
+    currentUnicast:str
 
     def __init__(self, _userName):
         self.userName = _userName
@@ -49,8 +58,13 @@ class Server:
         for value in clientAddress:
             print(value)
 
-    def SendMessage(self, message, receiverAddress, senderAddress=None):
-        self.serverSocket.sendto(message.encode(), receiverAddress)
+    def SendMessage(self, message, receiverAddress):
+        try:
+            self.serverSocket.sendto(message.encode(), receiverAddress)
+        except ConnectionResetError:
+            self.KickClient(receiverAddress)
+        except:
+            print("Unexpected error")
 
     def ListenToClients(self):
         while True:
@@ -65,41 +79,58 @@ class Server:
 
             # Unneeded behaviour, but allows for testing.
             self.connectedClients[clientAddress].lastTimeConnected = time.monotonic()
-            modifiedMessage = message.decode()
-            sendingUser = self.connectedClients[clientAddress].userName
+            message = message.decode()
+            sendingUser = self.connectedClients[clientAddress]
 
-            match modifiedMessage.split(' ')[0]:
+            match message.split(' ')[0]:
                 case "/exit":
                     self.KickClient(clientAddress)
                 case "/connected":
+                    # Heartbeat, so nothing should happen
                     continue
                 case "/join":
-                    continue
+                    group = message[6:]
+                    sendingUser.groups.append(group)
                 case "/leave":
-                    continue
+                    group = message[7:]
+                    if (group in sendingUser.groups):
+                        sendingUser.groups.remove(group)
                 case "/unicast":
-                    continue
+                    unicastRecipient = message[9:]
+                    # Make sure user exists before allowing unicast
+                    for clientData in self.connectedClients.values():
+                        if clientData.userName == unicastRecipient:
+                            sendingUser.currentMode = MessagingMode.UNICAST
+                            sendingUser.currentUnicast = clientData
+                            break
                 case "/broadcast":
-                    continue
+                    sendingUser.currentMode = MessagingMode.BROADCAST
                 case "/group":
-                    continue
+                    group = message[7:]
+                    if (group in sendingUser.groups):
+                        sendingUser.currentMode = MessagingMode.GROUP
+                        sendingUser.currentGroup = group
                 case _:
-                    self.BroadcastMessage(f"{sendingUser}: {modifiedMessage}")
-                    continue
+                    formattedMessage = f"{sendingUser.userName}: {message}"
+                    match sendingUser.currentMode:
+                        case MessagingMode.UNICAST:
+                            self.SendMessage(formattedMessage, sendingUser.currentUnicast)
+                            continue
+                        case MessagingMode.BROADCAST:
+                            self.BroadcastMessage(formattedMessage)
+                            continue
+                        case MessagingMode.GROUP:
+                            self.GroupMessage(formattedMessage, sendingUser.currentGroup)
+                            continue
 
-    # A None sender address refers to a server message (for now)
-    def BroadcastMessage(self, message, senderAddress=None, group=None):
+    def BroadcastMessage(self, message):
+        for clientAddress, clientData in self.connectedClients.items(): # TODO Replace with  _ if not used later on
+            self.SendMessage(message, clientAddress)
+
+    def GroupMessage(self, message, group):
         for clientAddress, clientData in self.connectedClients.items():
-            # Revisit once groups have been implemented
-            if (group == None or group in clientData.groups):
-                try:
-                    self.SendMessage(message, clientAddress, senderAddress)
-                except ConnectionResetError:
-                    self.KickClient(clientAddress)
-                    continue
-                except:
-                    print("Unexpected error")
-                    sys.exit()
+            if (group in clientData.groups):
+                self.SendMessage(message, clientAddress)
 
     def KickClient(self, clientAddress):
         userName = self.connectedClients[clientAddress].userName
