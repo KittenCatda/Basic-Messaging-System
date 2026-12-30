@@ -15,11 +15,13 @@ class ClientData:
     lastTimeConnected:float
     currentMode:MessagingMode
     currentGroup:str
-    currentUnicast:str
+    currentUnicast:socket.AF_IFNET
 
     def __init__(self, _userName):
         self.userName = _userName
         self.lastTimeConnected = time.monotonic()
+        self.groups = []
+        self.currentMode = MessagingMode.BROADCAST
 
 class Server:
     serverSocket = None
@@ -59,12 +61,13 @@ class Server:
             print(value)
 
     def SendMessage(self, message, receiverAddress):
+        # Need to handle when client is already disconnected
         try:
             self.serverSocket.sendto(message.encode(), receiverAddress)
         except ConnectionResetError:
             self.KickClient(receiverAddress)
-        except:
-            print("Unexpected error")
+        #except:
+            #print("Unexpected error")
 
     def ListenToClients(self):
         while True:
@@ -98,10 +101,10 @@ class Server:
                 case "/unicast":
                     unicastRecipient = message[9:]
                     # Make sure user exists before allowing unicast
-                    for clientData in self.connectedClients.values():
+                    for clientAddress, clientData in self.connectedClients.items():
                         if clientData.userName == unicastRecipient:
                             sendingUser.currentMode = MessagingMode.UNICAST
-                            sendingUser.currentUnicast = clientData
+                            sendingUser.currentUnicast = clientAddress
                             break
                 case "/broadcast":
                     sendingUser.currentMode = MessagingMode.BROADCAST
