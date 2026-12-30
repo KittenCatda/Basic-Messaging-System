@@ -66,14 +66,25 @@ class Server:
             # Unneeded behaviour, but allows for testing.
             self.connectedClients[clientAddress].lastTimeConnected = time.monotonic()
             modifiedMessage = message.decode()
+            sendingUser = self.connectedClients[clientAddress].userName
 
             match modifiedMessage.split(' ')[0]:
                 case "/exit":
                     self.KickClient(clientAddress)
                 case "/connected":
                     continue
+                case "/join":
+                    continue
+                case "/leave":
+                    continue
+                case "/unicast":
+                    continue
+                case "/broadcast":
+                    continue
+                case "/group":
+                    continue
                 case _:
-                    # self.serverSocket.sendto(modifiedMessage.encode(), clientAddress)
+                    self.BroadcastMessage(f"{sendingUser}: {modifiedMessage}")
                     continue
 
     # A None sender address refers to a server message (for now)
