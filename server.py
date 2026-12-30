@@ -40,14 +40,19 @@ class Server:
     def ListenToClients(self):
         while True:
             message, clientAddress = self.serverSocket.recvfrom(1024)
-            print("message received")
+            # print("message received")
             if (clientAddress not in self.connectedClients.keys()):
                 self.HandleNewClient(message.decode(), clientAddress)
                 continue
 
             # Unneeded behaviour, but allows for testing.
-            modifiedMessage = message.decode().upper()
-            self.serverSocket.sendto(modifiedMessage.encode(), clientAddress)
+            modifiedMessage = message.decode()
+
+            match modifiedMessage:
+                case "/exit":
+                    self.KickClient(clientAddress)
+                case _:
+                    self.serverSocket.sendto(modifiedMessage.encode(), clientAddress)
 
     # A None sender address refers to a server message (for now)
     def BroadcastMessage(self, message, senderAddress=None, group=None):
@@ -56,6 +61,9 @@ class Server:
             if (group == None or group in clientData[0]):
                 self.SendMessage(message, clientAddress, senderAddress)
 
+    def KickClient(self, clientAddress):
+        print ("Kicking Client")
+        self.connectedClients.pop(clientAddress)
     
 if __name__ == "__main__":
     # Expect argv = ["server.py", port]
