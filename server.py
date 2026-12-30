@@ -67,7 +67,7 @@ class Server:
             self.connectedClients[clientAddress].lastTimeConnected = time.monotonic()
             modifiedMessage = message.decode()
 
-            match modifiedMessage:
+            match modifiedMessage.split(' ')[0]:
                 case "/exit":
                     self.KickClient(clientAddress)
                 case "/connected":
